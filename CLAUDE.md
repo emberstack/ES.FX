@@ -135,11 +135,14 @@ Naming:
 ## CI/CD
 
 `.github/workflows/pipeline.yaml` (single pipeline, all branches, per-branch concurrency cancel):
-- Installs .NET `10.x` and **GitVersion 6.x**; `dorny/paths-filter` skips the build when only non-source
-  paths change (docs-only changes don't build).
-- Versioning via `GitVersion.yaml`: tag prefix `v`, commit-message bumps (`+semver: major|minor|patch`);
-  `main` defaults to a **patch** increment per merge, other branches produce prerelease versions labeled by
-  branch.
+- Installs .NET `10.x` and **GitVersion 7.0.x** (pinned to match `gittools/actions` v5, which supports only
+  `>=7.0.0 <7.1.0`; bump them together); `dorny/paths-filter` skips the build when only non-source paths
+  change (docs-only changes don't build).
+- `build` is the `main` ruleset's required check. GitHub treats a *skipped* required check as passing, so
+  `build` also runs, and fails, when `discovery` fails. Keep that `if:` guard when editing the job.
+- Versioning via `GitVersion.yaml` (GitVersion 7 nested `calculation:`/`output:` layout): tag prefix `v`,
+  commit-message bumps (`+semver: major|minor|patch`); `main` defaults to a **patch** increment per merge,
+  other branches produce prerelease versions labeled by branch.
 - `main` builds `Release`; all other branches build `Debug`.
 - **Publishing**: any direct branch push (not PRs, not Dependabot) that touches source pushes the built
   packages to **GitHub Packages** — so pushing a feature branch publishes prerelease packages. `main`

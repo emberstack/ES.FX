@@ -51,7 +51,8 @@ jobs:
       - name: tools - gitversion - install
         uses: gittools/actions/gitversion/setup@v5.0.0
         with:
-          versionSpec: "6.x"
+          # gittools/actions v5 supports GitVersion >=7.0.0 <7.1.0 only; move both together.
+          versionSpec: "7.0.x"
           preferLatestVersion: true
 
       - name: gitversion - execute
@@ -107,7 +108,10 @@ jobs:
 
   build:
     name: build
-    if: ${{ needs.discovery.outputs.build == 'true' }}
+    # `build` is the ruleset's required check, and GitHub treats a skipped required check as passing.
+    # If discovery fails, this job must still run and fail; otherwise a red pipeline can merge.
+    # It is skipped only when discovery succeeds and finds nothing to build (e.g. docs-only changes).
+    if: ${{ !cancelled() && (needs.discovery.result != 'success' || needs.discovery.outputs.build == 'true') }}
     needs: [discovery]
     runs-on: ubuntu-latest
     env:
@@ -117,6 +121,14 @@ jobs:
       gitVersion_SemVer: ${{ needs.discovery.outputs.gitVersion_SemVer }}
       gitVersion_AssemblySemFileVer: ${{ needs.discovery.outputs.gitVersion_AssemblySemFileVer }}
     steps:
+      - name: discovery - verify
+        if: ${{ needs.discovery.result != 'success' }}
+        env:
+          DISCOVERY_RESULT: ${{ needs.discovery.result }}
+        run: |
+          echo "::error::The discovery job did not succeed (result: $DISCOVERY_RESULT); failing the required build check."
+          exit 1
+
       - name: checkout
         uses: actions/checkout@v7
 

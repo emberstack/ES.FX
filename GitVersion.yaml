@@ -1,127 +1,141 @@
-assembly-versioning-scheme: MajorMinorPatch
-assembly-file-versioning-scheme: MajorMinorPatch
-mode: ContinuousDelivery
-tag-prefix: '[vV]'
-major-version-bump-message: '\+semver:\s?(breaking|major)'
-minor-version-bump-message: '\+semver:\s?(feature|minor)'
-patch-version-bump-message: '\+semver:\s?(fix|patch)'
-no-bump-message: '\+semver:\s?(none|skip)'
-tag-pre-release-weight: 60000
-commit-message-incrementing: Enabled
+# GitVersion 7 configuration (nested layout). `calculation` decides the version, `output` shapes how it is emitted.
+# Pinned to GitVersion 7.0.x by `.github/workflows/pipeline.yaml` (gittools/actions v5 supports `>=7.0.0 <7.1.0`).
+calculation:
+  mode: ContinuousDelivery
+  tag-prefix: '[vV]'
+  major-version-bump-message: '\+semver:\s?(breaking|major)'
+  minor-version-bump-message: '\+semver:\s?(feature|minor)'
+  patch-version-bump-message: '\+semver:\s?(fix|patch)'
+  no-bump-message: '\+semver:\s?(none|skip)'
+  commit-message-incrementing: Enabled
+  increment: Inherit
+  merge-message-formats: {}
+  ignore:
+    sha: []
 
-branches:
-  develop:
-    mode: ContinuousDeployment
-    label: develop
-    increment: Minor
-    track-merge-target: true
-    regex: ^dev(elop)?(ment)?$
-    source-branches: []
-    tracks-release-branches: true
-    is-release-branch: false
-    is-main-branch: false
-    pre-release-weight: 0
+  branches:
+    develop:
+      mode: ContinuousDeployment
+      label: develop
+      increment: Minor
+      track-merge-target: true
+      regex: ^dev(elop)?(ment)?$
+      source-branches: []
+      tracks-release-branches: true
+      is-release-branch: false
+      is-main-branch: false
 
-  main:
-    mode: ContinuousDeployment
-    label: ''
-    increment: Patch
-    track-merge-target: false
-    regex: ^master$|^main$
-    source-branches:
-    - develop
-    - release
-    tracks-release-branches: false
-    is-release-branch: true
-    is-main-branch: true
-    pre-release-weight: 55000
+    main:
+      mode: ContinuousDeployment
+      label: ''
+      increment: Patch
+      track-merge-target: false
+      regex: ^master$|^main$
+      source-branches:
+      - develop
+      - release
+      tracks-release-branches: false
+      is-release-branch: true
+      is-main-branch: true
 
-  release:
-    mode: ContinuousDelivery
-    label: rc
-    increment: None
-    track-merge-target: false
-    regex: ^releases?[/-]
-    source-branches:
-    - develop
-    - main
-    - support
-    - release
-    tracks-release-branches: false
-    is-release-branch: true
-    is-main-branch: false
-    pre-release-weight: 30000
+    release:
+      mode: ContinuousDelivery
+      label: rc
+      increment: None
+      track-merge-target: false
+      regex: ^releases?[/-]
+      source-branches:
+      - develop
+      - main
+      - support
+      - release
+      tracks-release-branches: false
+      is-release-branch: true
+      is-main-branch: false
 
-  dependabot:
-    regex: '^dependabot/.*'
-    mode: ContinuousDelivery
-    label: 'dependabot'
-    increment: Patch
-    track-merge-target: false
-    source-branches: [ main, develop ]
-    pre-release-weight: 20000
+    dependabot:
+      regex: '^dependabot/.*'
+      mode: ContinuousDelivery
+      label: 'dependabot'
+      increment: Patch
+      track-merge-target: false
+      source-branches: [ main, develop ]
 
-  feature:
-    mode: ContinuousDelivery
-    label: '{BranchName}'
-    increment: Inherit
-    regex: ^features?[/-]
-    source-branches:
-    - develop
-    - main
-    - release
-    - feature
-    - support
-    - hotfix
-    pre-release-weight: 30000
+    feature:
+      mode: ContinuousDelivery
+      # `{BranchName}` is filled from the named capture group; GitVersion 7 fails on a placeholder it cannot resolve.
+      label: '{BranchName}'
+      increment: Inherit
+      regex: ^features?[/-](?<BranchName>.+)
+      source-branches:
+      - develop
+      - main
+      - release
+      - feature
+      - support
+      - hotfix
 
-  pull-request:
-    mode: ContinuousDelivery
-    label: PullRequest
-    increment: Inherit
-    regex: ^(pull|pull\-requests|pr)[/-]
-    source-branches:
-    - develop
-    - main
-    - release
-    - feature
-    - support
-    - hotfix
-    pre-release-weight: 30000
+    pull-request:
+      mode: ContinuousDelivery
+      label: PullRequest
+      increment: Inherit
+      regex: ^(pull|pull\-requests|pr)[/-]
+      source-branches:
+      - develop
+      - main
+      - release
+      - feature
+      - support
+      - hotfix
 
-  hotfix:
-    mode: ContinuousDelivery
-    label: hotfix
-    increment: Patch
-    track-merge-target: false
-    regex: ^hotfix(es)?[/-]
-    source-branches:
-    - release
-    - main
-    - support
-    - hotfix
-    tracks-release-branches: false
-    is-release-branch: false
-    is-main-branch: false
-    pre-release-weight: 30000
+    hotfix:
+      mode: ContinuousDelivery
+      label: hotfix
+      increment: Patch
+      track-merge-target: false
+      regex: ^hotfix(es)?[/-]
+      source-branches:
+      - release
+      - main
+      - support
+      - hotfix
+      tracks-release-branches: false
+      is-release-branch: false
+      is-main-branch: false
 
-  support:
-    mode: ContinuousDelivery
-    label: ''
-    increment: Patch
-    track-merge-target: false
-    regex: ^support[/-]
-    source-branches:
-    - main
-    tracks-release-branches: false
-    is-release-branch: false
-    is-main-branch: true
-    pre-release-weight: 55000
+    support:
+      mode: ContinuousDelivery
+      label: ''
+      increment: Patch
+      track-merge-target: false
+      regex: ^support[/-]
+      source-branches:
+      - main
+      tracks-release-branches: false
+      is-release-branch: false
+      is-main-branch: true
 
-ignore:
-  sha: []
+output:
+  assembly-versioning-scheme: MajorMinorPatch
+  assembly-file-versioning-scheme: MajorMinorPatch
+  tag-pre-release-weight: 60000
+  commit-date-format: yyyy-MM-dd
+  update-build-number: true
 
-increment: Inherit
-commit-date-format: yyyy-MM-dd
-merge-message-formats: {}
-update-build-number: true
+  branches:
+    develop:
+      pre-release-weight: 0
+    main:
+      pre-release-weight: 55000
+    release:
+      pre-release-weight: 30000
+    dependabot:
+      pre-release-weight: 20000
+    feature:
+      pre-release-weight: 30000
+    pull-request:
+      pre-release-weight: 30000
+    hotfix:
+      pre-release-weight: 30000
+    support:
+      pre-release-weight: 55000

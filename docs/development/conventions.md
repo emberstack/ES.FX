@@ -108,11 +108,15 @@ For the full Spark shape and the Settings-vs-Options split, see [Creating a Spar
 
 ## Versioning
 
-Versions are computed by **GitVersion 6.x** from `GitVersion.yaml`, not hand-set in any `.csproj`:
+Versions are computed by **GitVersion 7.0.x** from `GitVersion.yaml`, not hand-set in any `.csproj`:
 
+- `GitVersion.yaml` uses the GitVersion 7 **nested layout**: `calculation:` holds what decides the version (mode, tag prefix, bump messages, branch rules) and `output:` holds how it is emitted (assembly versioning schemes, pre-release weights, build number).
 - Mode is `ContinuousDelivery`; the tag prefix is `v` (matched as `[vV]`).
 - The version bumps from **commit-message trailers**: `+semver: major` / `+semver: minor` / `+semver: patch` (aliases `breaking`/`feature`/`fix` also work), and `+semver: none` to skip a bump.
 - Branch labels differentiate pre-release builds (`develop`, `rc` on `release/*`, per-branch labels on `feature/*`, etc.). `main` produces the clean release version.
+
+> [!WARNING]
+> The GitVersion version and the `gittools/actions` version in the pipeline move together: `gittools/actions` v5 supports only GitVersion `>=7.0.0 <7.1.0` (see its [compatibility table](https://github.com/GitTools/actions/blob/main/docs/versions.md)). When bumping either one, update the pipeline's `versionSpec` to match. A `{Placeholder}` in a branch `label` must come from a named capture group in that branch's `regex` (for example `(?<BranchName>.+)`). GitVersion 7 fails the run when a placeholder cannot be resolved.
 
 CI passes the computed version into the build as `/p:Version=…`, so the number stamped on the assembly and the package comes from Git history — you do not edit version numbers by hand.
 
@@ -120,8 +124,8 @@ CI passes the computed version into the build as `/p:Version=…`, so the number
 
 A single pipeline, `.github/workflows/pipeline.yaml`, runs on every branch and pull request:
 
-1. **Discovery** installs .NET `10.x` and GitVersion `6.x`, computes the version, and uses `dorny/paths-filter` to decide what to run. The source filter (`src`, which also gates package pushes) matches `src/**`, `*.slnx`, `*.sln`, and `*.props`; the build filter adds `tests/**` and `playground/**`.
-2. **Build** runs `dotnet restore` → `dotnet build` → `dotnet test`, publishes the TRX test report, and uploads the `.nupkg` artifacts. Configuration is `Release` on `main`, `Debug` elsewhere. On non-pull-request, non-Dependabot pushes that touched source, this job also pushes the packages to **GitHub Packages**.
+1. **Discovery** installs .NET `10.x` and GitVersion `7.0.x`, computes the version, and uses `dorny/paths-filter` to decide what to run. The source filter (`src`, which also gates package pushes) matches `src/**`, `*.slnx`, `*.sln`, and `*.props`; the build filter adds `tests/**` and `playground/**`.
+2. **Build** runs `dotnet restore` → `dotnet build` → `dotnet test`, publishes the TRX test report, and uploads the `.nupkg` artifacts. Configuration is `Release` on `main`, `Debug` elsewhere. On non-pull-request, non-Dependabot pushes that touched source, this job also pushes the packages to **GitHub Packages**. `build` is the required status check in the `main` ruleset. GitHub counts a skipped required check as passing, so the job also runs, and fails, whenever Discovery does not succeed. It is skipped only when Discovery succeeds and finds nothing to build, such as a docs-only change.
 3. **Release** runs only on `main`, in the `release` GitHub environment: it pushes packages to **GitHub Packages** and **NuGet.org** and cuts a GitHub release named/tagged `v{version}`. NuGet.org pushes use [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): `NuGet/login` exchanges the job's GitHub OIDC token for a short-lived API key, so no long-lived NuGet.org key is stored in the repository.
 
 > [!IMPORTANT]
