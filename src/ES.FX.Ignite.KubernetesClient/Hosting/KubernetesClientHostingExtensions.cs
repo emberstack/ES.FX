@@ -34,7 +34,7 @@ public static class KubernetesClientHostingExtensions
     /// </param>
     /// <param name="kubernetesClientConfigurationFactory">
     ///     An optional delegate that can be used for creating the <see cref="KubernetesClientConfiguration" />.
-    ///     By default <see cref="KubernetesClientConfiguration.BuildDefaultConfig" /> is used.
+    ///     By default <see cref="KubernetesClientConfiguration.BuildDefaultConfig()" /> is used.
     /// </param>
     /// <param name="configureKubernetesClientConfiguration">
     ///     An optional delegate that can be used for customizing the <see cref="KubernetesClientConfiguration" />.
